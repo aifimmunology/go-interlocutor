@@ -1,0 +1,68 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    strategy:
+      matrix:
+        go: ["1.23", "stable"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ matrix.go }}" }
+      - run: test -z "$(gofmt -l .)"
+      # the root module must stay dependency-light and independent of the stores
+      - run: GOWORK=off go vet ./...
+      - run: GOWORK=off go test -race -cover ./...
+      - run: GOWORK=off go build ./examples/...
+
+  stores:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mongo: ["6.0", "7.0", "8.0"]
+    services:
+      mongo:
+        image: mongo:${{ matrix.mongo }}
+        ports: ["27017:27017"]
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ALLOW_EMPTY_PASSWORD: "yes", MYSQL_DATABASE: interlocutor_test }
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-retries=20
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pw, POSTGRES_DB: interlocutor_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready" --health-interval=5s --health-retries=20
+    env:
+      INTERLOCUTOR_MONGO_URI: mongodb://127.0.0.1:27017
+      INTERLOCUTOR_MYSQL_DSN: root@tcp(127.0.0.1:3306)/interlocutor_test?parseTime=true&loc=UTC
+      INTERLOCUTOR_POSTGRES_DSN: postgres://postgres:pw@127.0.0.1:5432/interlocutor_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - name: test each module standalone (no go.work)
+        run: |
+          for m in store/sqlstore store/mongostore integration; do
+            (cd $m && GOWORK=off go vet ./... && GOWORK=off go test -race ./...)
+          done
+
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          for m in . store/sqlstore store/mongostore integration; do
+            (cd $m && GOWORK=off govulncheck ./...)
+          done
