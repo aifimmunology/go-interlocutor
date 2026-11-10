@@ -21,16 +21,14 @@ jobs:
 
   stores:
     runs-on: ubuntu-latest
-    # MongoDB 8.0 refuses to start on Linux kernels >= 6.19, which the
-    # GitHub runners now have (https://jira.mongodb.org/browse/SERVER-121912),
-    # so that leg cannot pass until MongoDB or the runner image changes. Make
-    # it advisory; 6.0 and 7.0 stay blocking. Remove this once the 8.0 container
-    # starts again. Verified locally against 8.x.
-    continue-on-error: ${{ matrix.mongo == '8.0' }}
     strategy:
       fail-fast: false
       matrix:
-        mongo: ["6.0", "7.0", "8.0"]
+        # TODO: restore "8.0" once the incompatibility is fixed. MongoDB 8.0
+        # refuses to start on Linux kernels >= 6.19, which the GitHub runners
+        # now have (https://jira.mongodb.org/browse/SERVER-121912), so that
+        # leg fails before any test runs. Verified locally against 8.x.
+        mongo: ["6.0", "7.0"] # , "8.0"]
     services:
       mongo:
         image: mongo:${{ matrix.mongo }}
