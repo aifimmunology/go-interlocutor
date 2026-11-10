@@ -10,7 +10,7 @@ jobs:
         go: ["1.23", "stable"]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: "${{ matrix.go }}" }
       - run: test -z "$(gofmt -l .)"
@@ -49,7 +49,7 @@ jobs:
       INTERLOCUTOR_MYSQL_DSN: root@tcp(127.0.0.1:3306)/interlocutor_test?parseTime=true&loc=UTC
       INTERLOCUTOR_POSTGRES_DSN: postgres://postgres:pw@127.0.0.1:5432/interlocutor_test?sslmode=disable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - name: wait for databases
@@ -75,7 +75,7 @@ jobs:
   vuln:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - run: |
