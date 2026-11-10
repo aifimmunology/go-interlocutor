@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: "${{ matrix.go }}" }
       - run: test -z "$(gofmt -l .)"
       # the root module must stay dependency-light and independent of the stores
@@ -50,7 +50,7 @@ jobs:
       INTERLOCUTOR_POSTGRES_DSN: postgres://postgres:pw@127.0.0.1:5432/interlocutor_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: stable }
       - name: wait for databases
         run: |
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: stable }
       - run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
