@@ -3,7 +3,7 @@ module github.com/aifimmunology/go-interlocutor/store/sqlstore
 go 1.25.0
 
 require (
-	github.com/aifimmunology/go-interlocutor v0.0.0
+	github.com/aifimmunology/go-interlocutor v0.0.1
 	github.com/glebarez/sqlite v1.11.0
 	gorm.io/driver/mysql v1.6.0
 	gorm.io/driver/postgres v1.6.3
@@ -33,4 +33,3 @@ require (
 	modernc.org/sqlite v1.23.1 // indirect
 )
 
-replace github.com/aifimmunology/go-interlocutor => ../..

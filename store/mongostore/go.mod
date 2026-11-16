@@ -3,7 +3,7 @@ module github.com/aifimmunology/go-interlocutor/store/mongostore
 go 1.25.0
 
 require (
-	github.com/aifimmunology/go-interlocutor v0.0.0
+	github.com/aifimmunology/go-interlocutor v0.0.1
 	go.mongodb.org/mongo-driver/v2 v2.9.3
 )
 
@@ -19,4 +19,3 @@ require (
 	golang.org/x/text v0.39.0 // indirect
 )
 
-replace github.com/aifimmunology/go-interlocutor => ../..

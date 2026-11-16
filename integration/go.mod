@@ -2,9 +2,7 @@ module github.com/aifimmunology/go-interlocutor/integration
 
 go 1.25.0
 
-require github.com/aifimmunology/go-interlocutor v0.0.0
-
-replace github.com/aifimmunology/go-interlocutor => ..
+require github.com/aifimmunology/go-interlocutor v0.0.1
 
 require (
 	github.com/aifimmunology/go-interlocutor/store/mongostore v0.0.0
