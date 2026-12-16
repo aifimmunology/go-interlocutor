@@ -7,7 +7,7 @@ jobs:
   core:
     strategy:
       matrix:
-        go: ["1.23", "stable"]
+        go: ["1.25", "stable"]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
