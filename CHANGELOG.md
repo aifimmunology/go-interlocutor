@@ -1,5 +1,11 @@
 # Changelog
 
+## store/sqlstore v0.0.2 (2026-12-16)
+- sqlstore: fix intermittent "database is locked" / "table is locked" errors on
+  SQLite when `Delete` or `Update` ran concurrently (read-to-write lock
+  upgrade deadlock). These are now serialized per store on SQLite. For file
+  databases, set `_pragma=busy_timeout(...)` and WAL in the DSN.
+
 ## Unreleased
 - `Authenticate` (401) and `Authorize` (403) hooks. Resources are fail-closed:
   without both, or an explicit `AllowAnonymous()` / `SkipAuthorize()`, every
