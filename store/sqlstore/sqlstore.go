@@ -10,6 +10,11 @@
 // '0000-00-00'). Use *time.Time for optional timestamps, or a NULL-able
 // column, as with any GORM model.
 //
+// SQLite note: Delete and Update are read-then-write transactions that SQLite
+// cannot run concurrently on separate connections, so the store serializes
+// them. For file databases also set a busy timeout and WAL in the DSN, e.g.
+// "file:app.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)".
+//
 // Dotted filter paths (into nested structs or maps) are not supported and are
 // rejected with a 400. The case-insensitive flag affects sorting of string
 // columns; filter comparisons follow the database's collation.
@@ -38,6 +43,24 @@ type Store[T any] struct {
 	info *model.Info
 	sch  *schema.Schema
 	cols map[string]*schema.Field // JSON name -> GORM field
+
+	// wmu serializes read-then-write transactions (Delete, Update) on SQLite.
+	// SQLite's deferred BEGIN takes a read lock and then upgrades it on the
+	// first write; two such transactions upgrading at once deadlock and one
+	// fails immediately with "database is locked", which busy_timeout cannot
+	// fix. Other dialects lock rows properly and skip this.
+	wmu    sync.Mutex
+	sqlite bool
+}
+
+// lockWrites serializes a read-then-write transaction on SQLite; it is a
+// no-op elsewhere. Call the returned func to release.
+func (s *Store[T]) lockWrites() func() {
+	if !s.sqlite {
+		return func() {}
+	}
+	s.wmu.Lock()
+	return s.wmu.Unlock
 }
 
 // New creates a Store. It panics if T cannot be parsed as a GORM model.
@@ -53,7 +76,7 @@ func New[T any](db *gorm.DB) *Store[T] {
 			cols[f.JSON] = gf
 		}
 	}
-	return &Store[T]{db: db, info: info, sch: sch, cols: cols}
+	return &Store[T]{db: db, info: info, sch: sch, cols: cols, sqlite: db.Name() == "sqlite"}
 }
 
 // Migrate creates or updates the table for T (a convenience over AutoMigrate).
@@ -115,6 +138,7 @@ func (s *Store[T]) Get(ctx context.Context, id any) (*T, error) {
 // writers itself.
 func (s *Store[T]) Delete(ctx context.Context, id any) (*T, error) {
 	out := new(T)
+	defer s.lockWrites()()
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}, s.idCond(id)).Take(out).Error; err != nil {
 			return translate(err)
@@ -136,6 +160,7 @@ func (s *Store[T]) Delete(ctx context.Context, id any) (*T, error) {
 
 func (s *Store[T]) Update(ctx context.Context, id any, patch interlocutor.Patch, cond interlocutor.Filter) (*T, error) {
 	var out *T
+	defer s.lockWrites()()
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		cur := new(T)
 		if err := tx.Clauses(s.idCond(id)).Take(cur).Error; err != nil {
